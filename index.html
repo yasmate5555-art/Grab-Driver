@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Grab Driver">
+<meta name="theme-color" content="#00B14F">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<title>Grab Driver - ประวัติรายได้</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --green: #00B14F;
+    --text: #1A1A1A;
+    --sub: #6B7280;
+    --light: #9CA3AF;
+    --border: #E5E7EB;
+    --white: #fff;
+  }
+  body { font-family: 'Sarabun', sans-serif; background: var(--white); color: var(--text); max-width: 430px; margin: 0 auto; min-height: 100vh; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+
+  .header { background: var(--white); padding: 14px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .back { font-size: 22px; cursor: pointer; color: var(--text); font-weight: 300; }
+  .header h1 { font-size: 18px; font-weight: 600; }
+  .help { margin-left: auto; width: 32px; height: 32px; border: 1.5px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--sub); cursor: pointer; font-weight: 700; }
+
+  /* Tabs */
+  .tabs { background: var(--white); display: flex; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); gap: 8px; }
+  .tab-btn { font-size: 14px; font-weight: 500; color: var(--sub); padding: 7px 18px; cursor: pointer; border-radius: 20px; transition: all 0.2s; border: none; background: transparent; }
+  .tab-btn.active { color: var(--green); font-weight: 600; background: #e6f7ee; border-radius: 20px; }
+  .month-label { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--text); }
+
+  /* Day selector (daily view) */
+  .day-selector { background: var(--white); border-bottom: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .day-selector::-webkit-scrollbar { display: none; }
+  .day-scroll { display: flex; padding: 10px 4px 6px; min-width: max-content; }
+  .day-col { display: flex; flex-direction: column; align-items: center; padding: 4px 9px; cursor: pointer; gap: 5px; min-width: 50px; }
+  .day-col.active .day-circle { background: var(--green); color: white; }
+  .day-col.active .day-name { color: var(--green); font-weight: 600; }
+  .day-name { font-size: 11px; color: var(--sub); font-weight: 400; }
+  .day-circle { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; color: var(--text); }
+
+  /* Week selector */
+  .week-selector { background: var(--white); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+  .week-selector::-webkit-scrollbar { display: none; }
+  .week-scroll { display: flex; min-width: max-content; }
+  .week-item { display: flex; flex-direction: column; align-items: center; padding: 12px 18px; cursor: pointer; border-bottom: 3px solid transparent; min-width: 86px; transition: all 0.15s; gap: 4px; }
+  .week-item.active { border-bottom-color: var(--green); }
+  .week-num { font-size: 13px; color: var(--sub); }
+  .week-item.active .week-num { color: var(--green); }
+  .week-range-pill { background: var(--green); color: white; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .week-range-plain { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  /* Content */
+  .content { padding: 20px 16px; }
+  .earnings-label { font-size: 14px; color: var(--sub); font-weight: 400; margin-bottom: 2px; }
+  .earnings-amount { font-size: 56px; font-weight: 300; color: var(--text); line-height: 1; margin-bottom: 28px; font-family: 'Roboto', 'Sarabun', sans-serif; letter-spacing: -1px; }
+  .earnings-amount .currency { font-size: 22px; font-weight: 300; margin-right: 1px; vertical-align: top; margin-top: 10px; display: inline-block; font-family: 'Sarabun', sans-serif; }
+
+  /* Bar chart (weekly) */
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 130px; margin-bottom: 6px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; background: #E5E7EB; min-height: 3px; transition: height 0.4s; }
+  .bar.has-data { background: var(--green); }
+  .day-row { display: flex; gap: 6px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .day-lbl { flex: 1; text-align: center; font-size: 12px; color: var(--light); }
+  .day-lbl.has-data { color: var(--sub); }
+
+  /* Shift blocks (daily) */
+  .shift-block { border-bottom: 1px solid var(--border); padding: 14px 0; cursor: pointer; }
+  .shift-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .shift-time { font-size: 15px; font-weight: 400; color: var(--text); }
+  .shift-arrow { color: #C0C4CC; font-size: 18px; }
+  .shift-name { font-size: 13px; color: var(--sub); margin-top: 4px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .shift-amount { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; }
+  .shift-meta { margin-top: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .shift-jobs-badge { background: #F3F4F6; border: 1px solid var(--border); border-radius: 6px; padding: 4px 12px; font-size: 12px; color: var(--sub); }
+  .shift-tip-btn { background: #FFF0F3; border: 1px solid #FFCDD5; border-radius: 20px; padding: 4px 12px; font-size: 12px; color: #E0465A; display: flex; align-items: center; gap: 4px; }
+  .shift-status-red { font-size: 13px; color: #EF4444; font-weight: 500; }
+
+  /* Job items */
+  .jobs-section { padding-top: 16px; }
+  .jobs-total { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .date-group { }
+  .date-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; cursor: pointer; border-bottom: 1px solid var(--border); }
+  .date-left .date-text { font-size: 15px; font-weight: 500; }
+  .date-left .date-count { font-size: 13px; color: var(--sub); margin-top: 2px; }
+  .date-right { display: flex; align-items: center; gap: 4px; }
+  .date-amount { font-size: 15px; font-weight: 600; }
+  .date-arrow { color: var(--light); font-size: 20px; }
+  .job-items { display: none; }
+  .job-items.open { display: block; }
+  .job-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .job-icon { width: 38px; height: 38px; border-radius: 50%; background: #E8F8EF; display: flex; align-items: center; justify-content: center; margin-right: 12px; font-size: 17px; flex-shrink: 0; }
+  .job-info { flex: 1; }
+  .job-type { font-size: 14px; font-weight: 600; }
+  .job-status { font-size: 13px; color: var(--green); margin-top: 1px; }
+  .job-amount { font-size: 15px; font-weight: 600; }
+
+  .spacer { height: 80px; }
+
+  .statement-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 15px; color: var(--text); font-weight: 400; }
+  .statement-arrow { color: #C0C4CC; font-size: 18px; }
+
+  /* Bottom Nav */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 430px; margin: 0 auto; background: white; border-top: 1px solid var(--border); display: flex; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 0 8px; cursor: pointer; color: #9CA3AF; font-size: 11px; gap: 3px; }
+  .nav-item.active { color: var(--green); }
+  .nav-item svg { width: 22px; height: 22px; }
+
+  /* Earnings page */
+  .earn-header { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); background: white; position: sticky; top: 0; z-index: 10; }
+  .earn-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 160px; flex-shrink: 0; }
+  .earn-card-label { font-size: 13px; color: var(--sub); margin-bottom: 8px; }
+  .earn-card-amount { font-size: 40px; font-weight: 300; color: var(--text); line-height: 1; font-family: 'Roboto', sans-serif; }
+  .earn-currency { font-size: 18px; font-weight: 300; vertical-align: top; margin-top: 7px; display: inline-block; font-family: 'Sarabun', sans-serif; }
+  .earn-detail-link { color: #1976D2; font-size: 13px; margin-top: 10px; cursor: pointer; }
+  .earn-jobs-card { background: #F3F4F6; border-radius: 12px; padding: 16px; margin-top: 4px; }
+
+  /* Wallet page */
+  .wallet-row { display: flex; align-items: center; padding: 16px 0; cursor: pointer; }
+  .wallet-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #e8f8ef; }
+  .wallet-promo-card { background: white; border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; overflow: hidden; }
+  .wallet-promo-img { width: 90px; min-height: 90px; background: #e8f8ef; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+
+  /* Profile page */
+  .profile-page { position:fixed;top:0;left:0;right:0;bottom:0;background:#f5f5f5;z-index:50;max-width:430px;margin:0 auto;overflow-y:auto; }
+  .profile-topbar { background:white;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10; }
+  .profile-hero { background:white;padding:16px 20px 20px;display:flex;align-items:center;gap:14px;cursor:pointer; }
+  .profile-avatar { width:60px;height:60px;border-radius:50%;object-fit:cover;background:#ddd;flex-shrink:0;position:relative; }
+  .profile-avatar-wrap { position:relative;flex-shrink:0; }
+  .profile-badge { position:absolute;bottom:0;right:0;width:20px;height:20px;background:#7C3AED;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;border:2px solid white; }
+  .profile-name { font-size:17px;font-weight:700;color:var(--text);line-height:1.3; }
+  .profile-star { display:flex;align-items:center;gap:4px;font-size:15px;font-weight:500;margin-top:3px; }
+  .profile-overview { background:white;margin:8px 0;border-radius:12px;overflow:hidden; }
+  .overview-card { padding:16px 20px;min-width:160px; }
+  .overview-scroll { display:flex;overflow-x:auto;scrollbar-width:none;gap:0; }
+  .overview-divider { width:1px;background:var(--border);flex-shrink:0;margin:12px 0; }
+  .overview-title { font-size:14px;font-weight:600;color:var(--text);text-align:center;margin-bottom:2px; }
+  .overview-sub { font-size:12px;color:var(--sub);text-align:center;margin-bottom:12px; }
+  .overview-stat { display:flex;gap:24px;justify-content:center; }
+  .stat-item { text-align:center; }
+  .stat-check { font-size:13px;color:var(--text);font-weight:500; }
+  .stat-label { font-size:12px;color:var(--sub);margin-top:2px; }
+  .section-title { font-size:16px;font-weight:700;padding:16px 16px 10px;color:var(--text); }
+  .menu-icons { background:white;padding:16px 8px;display:flex;gap:0; }
+  .menu-icon-item { flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer; }
+  .menu-icon-circle { width:52px;height:52px;border-radius:50%;background:#F3F4F6;display:flex;align-items:center;justify-content:center;position:relative; }
+  .menu-icon-dot { position:absolute;top:4px;right:4px;width:8px;height:8px;background:#EF4444;border-radius:50%;border:1.5px solid white; }
+  .menu-icon-label { font-size:11px;color:var(--text);text-align:center;max-width:56px;line-height:1.3; }
+  .grab-only-section { padding:0 16px; }
+  .grab-cards { display:flex;gap:10px; }
+  .grab-card { flex:1;border-radius:12px;overflow:hidden;position:relative;min-height:180px;background:#222;cursor:pointer; }
+  .grab-card-img { width:100%;height:100%;object-fit:cover;opacity:0.85; }
+  .grab-card-overlay { position:absolute;bottom:0;left:0;right:0;padding:12px;background:linear-gradient(transparent,rgba(0,0,0,0.7)); }
+  .grab-card-title { color:white;font-size:14px;font-weight:700;line-height:1.4;margin-bottom:6px; }
+  .grab-card-btn { display:inline-flex;align-items:center;gap:6px;color:white;font-size:12px;font-weight:600; }
+  .grab-card-btn-circle { width:22px;height:22px;border-radius:50%;background:white;display:flex;align-items:center;justify-content:center; }
+  .learn-section { padding:0 16px 100px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="back" style="cursor:pointer">←</div>
+  <h1>ประวัติ</h1>
+  <div class="help">?</div>
+</div>
+
+<div class="tabs">
+  <div class="tab-btn active" onclick="switchTab('daily',this)">รายวัน</div>
+  <div class="tab-btn" onclick="switchTab('weekly',this)">รายสัปดาห์</div>
+  <div class="month-label" id="monthLabel"></div>
+</div>
+
+<!-- Daily: day selector -->
+<div id="dailyNav">
+  <div class="day-selector"><div class="day-scroll" id="dayScroll"></div></div>
+</div>
+
+<!-- Weekly: week selector -->
+<div id="weeklyNav" style="display:none">
+  <div class="week-selector"><div class="week-scroll" id="weekScroll"></div></div>
+</div>
+
+<div class="content" id="mainContent"></div>
+<div class="spacer"></div>
+
+
+<script>
+// Data from week 8 (17 Feb 2026) up to today: 29 Apr 2026
+const rawData = [
+  // Week 8: 17-23 Feb 2026
+  {date:"17/02/2026",amount:1082,day:"อังคาร"},
+  {date:"18/02/2026",amount:934,day:"พุธ"},
+  {date:"19/02/2026",amount:1156,day:"พฤหัส"},
+  {date:"20/02/2026",amount:1047,day:"ศุกร์"},
+  {date:"21/02/2026",amount:1230,day:"เสาร์"},
+  {date:"22/02/2026",amount:1191,day:"อาทิตย์"},
+  // Week 9: 24 Feb - 1 Mar 2026
+  {date:"23/02/2026",amount:920,day:"จันทร์"},
+  {date:"24/02/2026",amount:880,day:"อังคาร"},
+  {date:"25/02/2026",amount:1010,day:"พุธ"},
+  {date:"26/02/2026",amount:1075,day:"พฤหัส"},
+  {date:"27/02/2026",amount:892,day:"ศุกร์"},
+  {date:"28/02/2026",amount:920,day:"เสาร์"},
+  {date:"01/03/2026",amount:1191,day:"อาทิตย์"},
+  // Week 10: 2-8 Mar 2026
+  {date:"02/03/2026",amount:1043,day:"จันทร์"},
+  {date:"03/03/2026",amount:987,day:"อังคาร"},
+  {date:"04/03/2026",amount:1122,day:"พุธ"},
+  {date:"05/03/2026",amount:1068,day:"พฤหัส"},
+  {date:"06/03/2026",amount:1144,day:"ศุกร์"},
+  {date:"07/03/2026",amount:1036,day:"เสาร์"},
+  {date:"08/03/2026",amount:1098,day:"อาทิตย์"},
+  // Week 11: 9-15 Mar 2026
+  {date:"09/03/2026",amount:1011,day:"จันทร์"},
+  {date:"10/03/2026",amount:1053,day:"อังคาร"},
+  {date:"11/03/2026",amount:978,day:"พุธ"},
+  {date:"12/03/2026",amount:1130,day:"พฤหัส"},
+  {date:"13/03/2026",amount:1062,day:"ศุกร์"},
+  {date:"14/03/2026",amount:1215,day:"เสาร์"},
+  {date:"15/03/2026",amount:1174,day:"อาทิตย์"},
+  // Week 12: 16-22 Mar 2026
+  {date:"16/03/2026",amount:1044,day:"จันทร์"},
+  {date:"17/03/2026",amount:1089,day:"อังคาร"},
+  {date:"18/03/2026",amount:1133,day:"พุธ"},
+  {date:"19/03/2026",amount:1007,day:"พฤหัส"},
+  {date:"20/03/2026",amount:1156,day:"ศุกร์"},
+  {date:"21/03/2026",amount:1092,day:"เสาร์"},
+  {date:"22/03/2026",amount:1048,day:"อาทิตย์"},
+  // Week 13: 23-29 Mar 2026
+  {date:"23/03/2026",amount:1076,day:"จันทร์"},
+  {date:"24/03/2026",amount:1119,day:"อังคาร"},
+  {date:"25/03/2026",amount:1033,day:"พุธ"},
+  {date:"26/03/2026",amount:1088,day:"พฤหัส"},
+  {date:"27/03/2026",amount:1161,day:"ศุกร์"},
+  {date:"28/03/2026",amount:1024,day:"เสาร์"},
+  {date:"29/03/2026",amount:1143,day:"อาทิตย์"},
+  // Week 14: 30 Mar - 5 Apr 2026
+  {date:"30/03/2026",amount:1098,day:"จันทร์"},
+  {date:"31/03/2026",amount:1072,day:"อังคาร"},
+  {date:"01/04/2026",amount:1105,day:"พุธ"},
+  {date:"02/04/2026",amount:1071,day:"พฤหัส"},
+  {date:"03/04/2026",amount:1147,day:"ศุกร์"},
+  {date:"04/04/2026",amount:1060,day:"เสาร์"},
+  {date:"05/04/2026",amount:1256,day:"อาทิตย์"},
+  // Week 15: 6-12 Apr 2026
+  {date:"06/04/2026",amount:1198,day:"จันทร์"},
+  {date:"07/04/2026",amount:1007,day:"อังคาร"},
+  {date:"08/04/2026",amount:920,day:"พุธ"},
+  {date:"09/04/2026",amount:1082,day:"พฤหัส"},
+  {date:"10/04/2026",amount:1058,day:"ศุกร์"},
+  {date:"11/04/2026",amount:898,day:"เสาร์"},
+  {date:"12/04/2026",amount:1230,day:"อาทิตย์"},
+  // Week 16: 13-19 Apr 2026
+  {date:"13/04/2026",amount:1020,day:"จันทร์"},
+  {date:"14/04/2026",amount:1207,day:"อังคาร"},
+  {date:"15/04/2026",amount:1067,day:"พุธ"},
+  {date:"16/04/2026",amount:1138,day:"พฤหัส"},
+  {date:"17/04/2026",amount:892,day:"ศุกร์"},
+  {date:"18/04/2026",amount:1030,day:"เสาร์"},
+  {date:"19/04/2026",amount:942,day:"อาทิตย์"},
+  // Week 17: 20-26 Apr 2026
+  {date:"20/04/2026",amount:1211,day:"จันทร์"},
+  {date:"21/04/2026",amount:1021,day:"อังคาร"},
+  {date:"22/04/2026",amount:1141,day:"พุธ"},
+  {date:"23/04/2026",amount:1104,day:"พฤหัส"},
+  {date:"24/04/2026",amount:1240,day:"ศุกร์"},
+  {date:"25/04/2026",amount:887,day:"เสาร์"},
+  {date:"26/04/2026",amount:859,day:"อาทิตย์"},
+  // Week 18: 27-29 Apr 2026 (partial)
+  {date:"27/04/2026",amount:992,day:"จันทร์"},
+  {date:"28/04/2026",amount:982,day:"อังคาร"},
+  {date:"29/04/2026",amount:1041,day:"พุธ"},
+];
+
+const thMonths = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const thMonthsFull = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+const thDaysFull = {"จันทร์":"วันจันทร์","อังคาร":"วันอังคาร","พุธ":"วันพุธ","พฤหัส":"วันพฤหัส","ศุกร์":"วันศุกร์","เสาร์":"วันเสาร์","อาทิตย์":"วันอาทิตย์"};
+const thDaysShort = {"จันทร์":"จ.","อังคาร":"อ.","พุธ":"พ.","พฤหัส":"พฤ.","ศุกร์":"ศ.","เสาร์":"ส.","อาทิตย์":"อา."};
+const dayOrder = ["จันทร์","อังคาร","พุธ","พฤหัส","ศุกร์","เสาร์","อาทิตย์"];
+
+// Shift times for daily view
+const shifts = [
+  {label:"08:00 AM - 10:30 AM", start:"08:00", end:"10:30", code:"08:00:00-10:30:00"},
+  {label:"10:30 AM - 01:30 PM", start:"10:30", end:"13:30", code:"10:30:00-13:30:00"},
+  {label:"01:30 PM - 04:00 PM", start:"13:30", end:"16:00", code:"13:30:00-16:00:00"},
+  {label:"04:00 PM - 08:00 PM", start:"16:00", end:"20:00", code:"16:00:00-20:00:00"},
+];
+
+function parseDate(str) {
+  const [d,m,y] = str.split('/').map(Number);
+  return new Date(y, m-1, d);
+}
+function getISOWeek(date) {
+  const d = new Date(date); d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 4 - (d.getDay()||7));
+  const y = new Date(d.getFullYear(),0,1);
+  return Math.ceil((((d-y)/86400000)+1)/7);
+}
+function getMondayOf(date) {
+  const d = new Date(date); const day = d.getDay();
+  d.setDate(d.getDate() + (day===0?-6:1-day)); d.setHours(0,0,0,0); return d;
+}
+
+function generateJobs(amount) {
+  const jobs=[]; let rem=amount;
+  const rates=[33,34,35,36]; let i=0;
+  while(rem>0){
+    const rate=rates[(i+Math.floor(amount/10))%4];
+    if(rem>=rate){jobs.push(rate);rem-=rate;}
+    else{if(jobs.length>0)jobs[jobs.length-1]+=rem;else jobs.push(rem);rem=0;}
+    i++;
+  }
+  return jobs;
+}
+
+// Distribute jobs across shifts based on amount proportion
+function distributeToShifts(amount) {
+  const jobs = generateJobs(amount);
+  const total = jobs.length;
+  // rough split: 08-10:30 = 25%, 10:30-13:30 = 35%, 13:30-16 = 25%, 16-20 = 15%
+  const ratios = [0.25, 0.35, 0.25, 0.15];
+  const counts = ratios.map((r,i) => {
+    if(i===ratios.length-1) return 0; // remainder handled below
+    return Math.round(r * total);
+  });
+  counts[3] = total - counts[0] - counts[1] - counts[2];
+  // fix negatives
+  counts.forEach((c,i) => { if(c<0) counts[i]=0; });
+
+  let jobIdx = 0;
+  return shifts.map((s, i) => {
+    const cnt = counts[i];
+    const shiftJobs = jobs.slice(jobIdx, jobIdx+cnt);
+    jobIdx += cnt;
+    const shiftTotal = shiftJobs.reduce((a,b)=>a+b, 0);
+    return { ...s, jobs: shiftJobs, total: shiftTotal };
+  });
+}
+
+// --- State ---
+let currentTab = 'daily';
+let selectedDate = rawData[rawData.length-1].date; // today = 29/04/2026
+
+// Build weeks
+const weekMap = {};
+rawData.forEach(d => {
+  const dt = parseDate(d.date);
+  const wk = getISOWeek(dt); const yr = dt.getFullYear();
+  const key = `${yr}-${String(wk).padStart(2,'0')}`;
+  if(!weekMap[key]) weekMap[key]={key,weekNum:wk,year:yr,monday:getMondayOf(dt),days:[]};
+  weekMap[key].days.push(d);
+});
+const weeks = Object.values(weekMap).sort((a,b)=>a.monday-b.monday);
+// Assign display week numbers so that the last week = week 17
+const startDisplayWeek = 17 - (weeks.length - 1);
+weeks.forEach((w, i) => { w.displayWeek = startDisplayWeek + i; });
+let selectedWeekKey = weeks[weeks.length-1].key;
+
+// --- Render month label ---
+function renderMonthLabel() {
+  if(currentTab==='daily') {
+    const d = parseDate(selectedDate);
+    document.getElementById('monthLabel').textContent = thMonthsFull[d.getMonth()];
+  } else {
+    const w = weekMap[selectedWeekKey];
+    const mon = w.monday; const sun = new Date(mon.getTime()+6*86400000);
+    let label = thMonths[mon.getMonth()];
+    if(mon.getMonth()!==sun.getMonth()) label += ` - ${thMonths[sun.getMonth()]}`;
+    document.getElementById('monthLabel').textContent = label;
+  }
+}
+
+// --- Daily: render day selector (11 days ending at 29 Apr, scrollable) ---
+function renderDaySelector() {
+  const dayNames = ["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
+  // Show last 11 days in rawData (19–29 Apr), oldest left → newest right
+  const days11 = rawData.slice(-11);
+
+  const scroll = document.getElementById('dayScroll');
+  scroll.innerHTML = days11.map(d => {
+    const dt = parseDate(d.date);
+    const isActive = d.date === selectedDate;
+    return `<div class="day-col ${isActive?'active':''}" onclick="selectDay('${d.date}')">
+      <div class="day-name">${dayNames[dt.getDay()]}</div>
+      <div class="day-circle">${dt.getDate()}</div>
+    </div>`;
+  }).join('');
+
+  // Auto-scroll so the active (rightmost = today) is visible
+  setTimeout(() => {
+    const activeEl = scroll.querySelector('.day-col.active');
+    if(activeEl) activeEl.scrollIntoView({inline:'nearest', behavior:'auto'});
+    else scroll.scrollLeft = scroll.scrollWidth;
+  }, 50);
+}
+
+function selectDay(date) {
+  selectedDate = date;
+  renderDaySelector();
+  renderMonthLabel();
+  renderDailyContent();
+}
+
+function renderDailyContent() {
+  const dayData = rawData.find(d => d.date === selectedDate);
+  if(!dayData) { document.getElementById('mainContent').innerHTML = '<p style="color:var(--sub);padding:20px">ไม่มีข้อมูล</p>'; return; }
+
+  const shiftData = distributeToShifts(dayData.amount);
+  const totalJobs = generateJobs(dayData.amount).length;
+
+  let html = `
+    <div class="earnings-label">ยอดรายได้สุทธิ</div>
+    <div class="earnings-amount"><span class="currency">฿</span>${dayData.amount.toLocaleString('th-TH')}</div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px;padding-top:4px;border-top:1px solid var(--border);padding-top:16px">${totalJobs} งานที่ทำสำเร็จ</div>
+  `;
+
+  // Shifts in reverse order (latest first) like Grab app
+  [...shiftData].reverse().forEach((s, idx) => {
+    const hasJobs = s.jobs.length > 0;
+    const selDt = parseDate(selectedDate);
+    const isoWk = getISOWeek(selDt);
+    const selYear = selDt.getFullYear();
+    const wkKey = `${selYear}-${String(isoWk).padStart(2,'0')}`;
+    const wkDisplay = weekMap[wkKey] ? weekMap[wkKey].displayWeek : isoWk;
+    const shiftName = `26w${wkDisplay} Mass SHIFT_SUPERCBDCBD_GFGM ${s.code}`;
+    const hasTip = hasJobs && idx === 1; // simulate tip on one shift like screenshot
+    html += `<div class="shift-block" onclick="toggleShift(${idx})">
+      <div class="shift-header">
+        <div class="shift-time">${s.label}</div>
+        <div class="shift-arrow">›</div>
+      </div>
+      <div class="shift-name">
+        <span>${shiftName}</span>
+        <span class="shift-amount">${hasJobs ? s.total : 0}</span>
+      </div>
+      ${hasJobs ? `<div class="shift-meta">
+        <div class="shift-jobs-badge">Total jobs: ${s.jobs.length}</div>
+
+      </div>` : ''}
+      ${!hasJobs && idx===0 ? `<div class="shift-meta"><div class="shift-status-red">ขาดงาน</div></div>` : ''}
+      <div class="job-items" id="shift-${idx}">
+        ${s.jobs.map(amt => `
+          <div class="job-item" style="padding-left:8px">
+            <div class="job-icon">🛵</div>
+            <div class="job-info"><div class="job-type">GrabFood</div><div class="job-status">✓ สำเร็จ</div></div>
+            <div class="job-amount">฿${amt}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  });
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function toggleShift(idx) {
+  document.getElementById(`shift-${idx}`)?.classList.toggle('open');
+}
+
+// --- Weekly ---
+function renderWeekSelector() {
+  const scroll = document.getElementById('weekScroll');
+  scroll.innerHTML = weeks.map(w => {
+    const sun = new Date(w.monday.getTime()+6*86400000);
+    const rangeStr = `${w.monday.getDate()} - ${sun.getDate()}`;
+    const isActive = w.key === selectedWeekKey;
+    return `<div class="week-item ${isActive?'active':''}" onclick="selectWeek('${w.key}')">
+      <div class="week-num">สัปดาห์ ${w.displayWeek}</div>
+      ${isActive?`<div class="week-range-pill">${rangeStr}</div>`:`<div class="week-range-plain">${rangeStr}</div>`}
+    </div>`;
+  }).join('');
+  setTimeout(()=>{ scroll.scrollLeft=scroll.scrollWidth; },50);
+}
+
+function selectWeek(key) {
+  selectedWeekKey = key;
+  renderWeekSelector();
+  renderMonthLabel();
+  renderWeeklyContent();
+}
+
+function renderWeeklyContent() {
+  const w = weekMap[selectedWeekKey];
+  const total = w.days.reduce((s,d)=>s+d.amount,0);
+  const byDay = {}; dayOrder.forEach(d=>byDay[d]=0);
+  w.days.forEach(d=>byDay[d.day]=d.amount);
+  const max = Math.max(...Object.values(byDay),1);
+
+  let totalJobs = 0;
+  w.days.forEach(d=>{ totalJobs+=generateJobs(d.amount).length; });
+
+  const sorted = [...w.days].sort((a,b)=>parseDate(b.date)-parseDate(a.date));
+
+  let html = `
+    <div class="earnings-label">ยอดรายได้สุทธิ</div>
+    <div class="earnings-amount"><span class="currency">฿</span>${total.toLocaleString('th-TH')}</div>
+    <div class="bars">
+      ${dayOrder.map(day=>{
+        const val=byDay[day]; const h=val>0?Math.max((val/max)*100,6):3;
+        return `<div class="bar-col"><div class="bar ${val>0?'has-data':''}" style="height:${h}%"></div></div>`;
+      }).join('')}
+    </div>
+    <div class="day-row">
+      ${dayOrder.map(day=>`<div class="day-lbl ${byDay[day]>0?'has-data':''}">${thDaysShort[day]}</div>`).join('')}
+    </div>
+    <div class="statement-row" onclick="">
+      <span>ดูใบแจ้งยอดรายสัปดาห์</span>
+      <span class="statement-arrow">›</span>
+    </div>
+    <div class="jobs-section">
+      <div class="jobs-total">${totalJobs} งานที่ทำสำเร็จ</div>
+      ${sorted.map((d,idx)=>{
+        const jobs=generateJobs(d.amount);
+        const [dd,mm]=d.date.split('/');
+        const dateLabel=`${thDaysFull[d.day]}, ${thMonthsFull[parseInt(mm)-1]} ${parseInt(dd)}`;
+        return `<div class="date-group">
+          <div class="date-row" onclick="toggleJobs(${idx})">
+            <div class="date-left">
+              <div class="date-text">${dateLabel}</div>
+              <div class="date-count">${jobs.length} งานที่ทำสำเร็จ</div>
+            </div>
+            <div class="date-right">
+              <div class="date-amount">${d.amount.toLocaleString('th-TH')}</div>
+              <div class="date-arrow">›</div>
+            </div>
+          </div>
+          <div class="job-items" id="jobs-${idx}">
+            ${jobs.map(amt=>`
+              <div class="job-item">
+                <div class="job-icon">🛵</div>
+                <div class="job-info"><div class="job-type">GrabFood</div><div class="job-status">✓ สำเร็จ</div></div>
+                <div class="job-amount">฿${amt}</div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function toggleJobs(idx) {
+  document.getElementById(`jobs-${idx}`)?.classList.toggle('open');
+}
+
+// --- Tab switch ---
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('dailyNav').style.display = tab==='daily'?'':'none';
+  document.getElementById('weeklyNav').style.display = tab==='weekly'?'':'none';
+  renderMonthLabel();
+  if(tab==='daily') { renderDaySelector(); renderDailyContent(); }
+  else { renderWeekSelector(); renderWeeklyContent(); }
+}
+
+// --- Init ---
+renderMonthLabel();
+renderDaySelector();
+renderDailyContent();
+
+// --- PWA: Service Worker ---
+if('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      console.log('SW registered:', reg.scope);
+    }).catch(err => console.log('SW error:', err));
+  });
+}
+
+</script>
+</body>
+</html>
